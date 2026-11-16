@@ -46,12 +46,13 @@ Future<void> googleLogin() async {
     // 구글 로그인 시도 (취소 시 GoogleSignInException(canceled) 발생)
     final GoogleSignInAccount googleUser = await googleSignIn.authenticate();
 
-    final String result = await emailCheckService(googleUser.email);
+    final check = await emailCheckService(googleUser.email);
+    final String result = check.code;
     // 연결 실패 등 확인 자체가 안 됐으면 가입 화면으로 보내지 않음 (안내창은 emailCheckService가 띄움)
     if (result != "0000" && result != "9999") return;
     if (result == '0000') {
       LoginData loginData = LoginData(
-          id: googleUser.email, nickName: googleUser.displayName ?? "");
+          id: googleUser.email, nickName: check.nickname);
       final LoginDataController loginDataController =
           Get.put(LoginDataController(), permanent: true);
       loginDataController.setLoginData(loginData);
@@ -64,7 +65,7 @@ Future<void> googleLogin() async {
       final JoinTextController joinController = Get.put(JoinTextController());
       joinController.emailController.text = googleUser.email;
       joinController.nickNameController.text = googleUser.displayName ?? '';
-      Get.offAll(() => JoinScreen(method: "3"));
+      Get.to(() => JoinScreen(method: "3")); // 뒤로가기로 로그인 화면에 돌아오게 (offAll이면 앱이 꺼짐)
     }
   } on GoogleSignInException catch (e) {
     if (e.code == GoogleSignInExceptionCode.canceled) {

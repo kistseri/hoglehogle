@@ -9,6 +9,7 @@ import 'package:hoho_hanja/screens/tracing/tracing_widgets/tracing_write.dart';
 import 'package:hoho_hanja/utils/network_check.dart';
 import 'package:hoho_hanja/widgets/dialog/dialog.dart';
 import 'package:logger/logger.dart';
+import 'package:hoho_hanja/widgets/restartable.dart';
 
 // 연타로 화면이 여러 번 열리지 않도록 요청 중에는 무시
 bool _isLoading = false;
@@ -60,10 +61,8 @@ Future<void> tracingService(String phase, String gubun, String code,
             Get.put(TracingDataController());
         tracingDataController.setTracingData(tracingDataList);
 
-        Get.to(() => TracingWrite(
-              code: code,
-              openPage: isUnlocked ? resultList.length : openPage,
-            ));
+        final pages = isUnlocked ? resultList.length : openPage;
+        Get.to(() => Restartable(builder: (_) => TracingWrite(code: code, openPage: pages)));
       }
       // 응답 데이터가 오류일 때("9999": 오류)
       else {

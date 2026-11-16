@@ -5,8 +5,11 @@ import 'package:hive/hive.dart';
 import 'package:hoho_hanja/_core/colors.dart';
 import 'package:hoho_hanja/data/models/login_data.dart';
 import 'package:hoho_hanja/main.dart';
+import 'package:hoho_hanja/screens/auth/find/password_reset_screen.dart';
 import 'package:hoho_hanja/screens/setting/setting_widgets/coupon_button.dart';
 import 'package:hoho_hanja/screens/setting/setting_widgets/logout_button.dart';
+import 'package:hoho_hanja/screens/setting/setting_widgets/setting_button.dart';
+import 'package:hoho_hanja/services/purchase/product_service.dart';
 import 'package:hoho_hanja/screens/setting/setting_widgets/terms_and_privacy.dart';
 import 'package:hoho_hanja/screens/setting/setting_widgets/withdraw_button.dart';
 import 'package:hoho_hanja/services/auth/update/nickname_check_service.dart';
@@ -213,14 +216,38 @@ class _SettingScreenState extends State<SettingScreen> {
                           setState(() => effect.setVolume(v));
                           _saveVolume('effectVolume', v);
                         })),
+                    // 다이아 구매 → 상점 (홈 다이아 버튼과 같은 흐름)
+                    Padding(
+                      padding: EdgeInsets.only(top: d(20)),
+                      child: SettingButton(
+                        scale: sc,
+                        color: const Color(0xFF8FA8E0),
+                        icon: Icons.diamond_outlined,
+                        text: '다이아 구매하기',
+                        onTap: productService,
+                      ),
+                    ),
                     // 쿠폰 등록
-                    Padding(padding: EdgeInsets.only(top: d(20)), child: CouponButton(scale: sc)),
+                    Padding(padding: EdgeInsets.only(top: d(14)), child: CouponButton(scale: sc)),
+                    // 비밀번호 변경 (이메일 로그인만: 소셜 로그인은 비밀번호가 없음)
+                    Obx(() {
+                      final login = loginController.loginData.value;
+                      if (login == null || !login.isEmailLogin) return const SizedBox.shrink();
+                      return Padding(
+                        padding: EdgeInsets.only(top: d(14)),
+                        child: SettingButton(
+                          scale: sc,
+                          text: '비밀번호 변경',
+                          onTap: () => Get.to(() => PasswordResetScreen(id: login.id, fromSetting: true)),
+                        ),
+                      );
+                    }),
                     // 로그 아웃
                     Padding(padding: EdgeInsets.only(top: d(14)), child: LogoutButton(scale: sc)),
-                    // 회원 탈퇴
-                    Padding(padding: EdgeInsets.only(top: d(14)), child: WithdrawButton(scale: sc)),
+                    // 회원 탈퇴 (눈에 띄지 않게 작은 글자)
+                    Padding(padding: EdgeInsets.only(top: d(20)), child: Center(child: WithdrawButton(scale: sc))),
                     // 서비스 약관 및 이용 동의
-                    Padding(padding: EdgeInsets.only(top: d(24)), child: TermsAndPrivacy(scale: sc)),
+                    Padding(padding: EdgeInsets.only(top: d(16)), child: TermsAndPrivacy(scale: sc)),
                   ],
                 ),
               ),

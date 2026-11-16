@@ -5,16 +5,20 @@ import 'package:hoho_hanja/services/purchase/purchase_controller.dart';
 class LoginData {
   String nickName;
   final String id;
+  // 이메일(비밀번호) 로그인인지. 소셜 로그인은 비밀번호가 없어 설정의 비밀번호 변경을 숨김
+  final bool isEmailLogin;
 
   LoginData({
     required this.nickName,
     required this.id,
+    this.isEmailLogin = false,
   });
 
   factory LoginData.fromJson(Map<String, dynamic> json) {
     return LoginData(
       nickName: jsonStr(json['nickname']),
       id: jsonStr(json['id']),
+      isEmailLogin: true, // 이메일 로그인(자동 로그인 포함) 응답에서만 만듦
     );
   }
 }

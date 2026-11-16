@@ -80,10 +80,12 @@ List<Map<String, dynamic>> jsonMapList(dynamic decoded) {
 
 /// POST 후 디코딩한 응답을 돌려줌. 인터넷이 끊기거나 시간 초과·서버 오류·응답 형식이 이상하면 null.
 /// (예외가 밖으로 새지 않도록 요청까지 전부 try 안에서)
-/// [data]는 Map 또는 toJson()이 있는 객체
-Future<dynamic> postDecoded(String url, [Object? data]) async {
+/// [data]는 Map 또는 toJson()이 있는 객체. [receiveTimeout]을 주면 이 요청만 응답 대기 시간을 바꿈
+Future<dynamic> postDecoded(String url, [Object? data, Duration? receiveTimeout]) async {
   try {
-    final response = await dio.post(url, data: data == null ? null : jsonEncode(data));
+    final response = await dio.post(url,
+        data: data == null ? null : jsonEncode(data),
+        options: receiveTimeout == null ? null : Options(receiveTimeout: receiveTimeout));
     if (response.statusCode != 200) return null;
     return decodeBody(response.data);
   } catch (e) {
@@ -93,8 +95,8 @@ Future<dynamic> postDecoded(String url, [Object? data]) async {
 }
 
 /// POST 후 JSON 결과를 Map으로 돌려줌 ([Map] 리스트면 첫 번째). 실패하면 null.
-Future<Map<String, dynamic>?> postJson(String url, [Object? data]) async {
-  return firstJsonMap(await postDecoded(url, data));
+Future<Map<String, dynamic>?> postJson(String url, [Object? data, Duration? receiveTimeout]) async {
+  return firstJsonMap(await postDecoded(url, data, receiveTimeout));
 }
 
 /// POST 후 JSON 결과를 Map 리스트로 돌려줌. 요청 자체가 실패하면 null, 응답이 비어 있으면 빈 리스트.

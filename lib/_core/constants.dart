@@ -122,6 +122,15 @@ const List<String> myroomTab = [
   'assets/images/myroom/myroom_menu4.png',
 ];
 
+Map<String, String> dias = {
+  "80": "30",
+  "70": "30",
+  "62": "40",
+  "60": "45",
+  "52": "50",
+  "50": "55",
+};
+
 const List<AssetImage> characterList = [
   AssetImage('assets/images/myroom/character/tiger.png'),
   AssetImage('assets/images/myroom/character/rabbit.png'),

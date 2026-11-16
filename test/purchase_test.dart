@@ -86,6 +86,8 @@ void main() {
   late List<PurchaseDetails> past;
   String? receipt;
   String? freshReceipt;
+  // 기존 테스트는 요청 1번을 기준으로 보므로 자동 재시도 없이
+  List<Duration> retryDelays = const [];
 
   PurchaseController make({required bool android}) => PurchaseController(
         iap: iap,
@@ -97,6 +99,7 @@ void main() {
         pastPurchases: () async => past,
         onGranted: () async => granted++,
         notify: (title, _) => notices.add(title),
+        retryDelays: retryDelays,
       );
 
   setUp(() {
@@ -108,6 +111,38 @@ void main() {
     past = [];
     receipt = 'BASE64RECEIPT';
     freshReceipt = null;
+    retryDelays = const [];
+  });
+
+  group('자동 재시도', () {
+    test('RETRY가 와도 몇 번 더 보내서 GRANTED면 지급 지연 없이 구매 완료', () async {
+      retryDelays = const [Duration.zero, Duration.zero];
+      final answers = ['RETRY', 'RETRY', 'GRANTED'];
+      server.respond = (_) => FakeServer.status(answers.removeAt(0));
+      final c = make(android: true)..start('kid@hohoedu.com');
+      expect(await c.deliver(purchase(), showResult: true), PurchaseResult.granted);
+      expect(server.requests, hasLength(3));
+      expect(consumed, hasLength(1));
+      expect(notices, ['구매 완료']);
+    });
+
+    test('끝까지 RETRY면 그때만 지급 지연, 소비 안 함', () async {
+      retryDelays = const [Duration.zero, Duration.zero];
+      server.respond = (_) => FakeServer.status('RETRY');
+      final c = make(android: true)..start('kid@hohoedu.com');
+      expect(await c.deliver(purchase(), showResult: true), PurchaseResult.retry);
+      expect(server.requests, hasLength(3));
+      expect(consumed, isEmpty);
+      expect(notices, ['지급 지연']);
+    });
+
+    test('INVALID는 다시 보내지 않음', () async {
+      retryDelays = const [Duration.zero, Duration.zero];
+      server.respond = (_) => FakeServer.status('INVALID');
+      final c = make(android: true)..start('kid@hohoedu.com');
+      expect(await c.deliver(purchase()), PurchaseResult.invalid);
+      expect(server.requests, hasLength(1));
+    });
   });
 
   group('안드로이드: 서버 결과별 완료(소비) 처리', () {

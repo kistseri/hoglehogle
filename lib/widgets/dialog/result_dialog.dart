@@ -5,6 +5,7 @@ import 'package:hoho_hanja/services/auth/my_goods_service.dart';
 import 'package:hoho_hanja/utils/design_scale.dart';
 import 'package:lottie/lottie.dart';
 import 'package:hoho_hanja/widgets/dialog/dialog.dart';
+import 'package:hoho_hanja/widgets/restartable.dart';
 
 // 결과창 (시안: 360 x 720 휴대폰 기준)
 // 화면 가운데에 280 x 360 카드, 그 주위에 장식 아이콘. 모두 배율 하나로만 키우거나 줄여서
@@ -28,9 +29,12 @@ const List<({IconData icon, Color color, double size, double top, double left})>
 String _coinText(String coin) => int.tryParse(coin.trim()) != null ? coin.trim() : '-';
 
 /// [onRetry]: 결과 저장에 실패했을 때(코인 '-') '다시 저장' 버튼이 부를 함수. 보통 () => resultService(code, count) (C-19)
+/// [backToMenu]: true면 '메인으로' 대신 '메뉴로' (게임 화면만 닫고 바로 아래 메뉴 화면으로, 예: 한자 따라쓰기)
+/// '다시하기'는 게임 화면이 Restartable로 감싸져 있을 때만 보임
 void resultDialog(BuildContext context, int correctAnswers, int totalQuestions, String coin,
-    {Future<String> Function()? onRetry}) {
+    {Future<String> Function()? onRetry, bool backToMenu = false}) {
   String coinText = _coinText(coin);
+  final restart = Restartable.restarterOf(context);
   bool saving = false;
   bool leaving = false; // '메인으로'를 이미 눌렀는지
 
@@ -87,10 +91,34 @@ void resultDialog(BuildContext context, int correctAnswers, int totalQuestions, 
         if (leaving) return; // 연타 방지
         leaving = true;
         await myGoodsService();
+        if (backToMenu) {
+          // 결과창과 게임 화면만 닫음
+          int closed = 0;
+          Get.until((_) => closed++ == 2);
+          return;
+        }
         // 홈을 새로 만들지 않고 아래 깔린 홈까지 닫기만 함
         // (새로 만들면 공지·잠금·랭킹·마이룸 요청이 매번 다시 나가고 공지 팝업도 다시 뜸)
         Get.until((route) => route.isFirst);
       }
+
+      void playAgain() {
+        if (leaving) return; // 연타 방지
+        leaving = true;
+        myGoodsService(); // 받은 동전을 앱바에 반영 (기다리지 않음)
+        Navigator.of(buildContext).pop(); // 결과창 닫기
+        restart!();
+      }
+
+      // 저장 실패면 '다시 저장', 다시하기가 되면 '다시하기', 마지막은 '메인으로'/'메뉴로'
+      final showRetrySave = failed && onRetry != null;
+      final count = 1 + (showRetrySave ? 1 : 0) + (restart != null ? 1 : 0);
+      final double width = count == 1 ? 144 : (count == 2 ? 112 : 80);
+      final buttons = [
+        if (showRetrySave) button(saving ? '저장 중…' : '다시 저장', const Color(0xFF8BC34A), width, saving ? null : retry),
+        if (restart != null) button('다시하기', mBtnCancel, width, saving ? null : playAgain),
+        button(backToMenu ? '메뉴로' : '메인으로', const Color(0xFFFEBE30), width, saving ? null : goHome),
+      ];
 
       return PopScope(
         canPop: false,
@@ -192,21 +220,15 @@ void resultDialog(BuildContext context, int correctAnswers, int totalQuestions, 
                               ),
                             ),
                             Padding(
-                              padding: EdgeInsets.all(d(16)),
-                              // 저장에 실패했으면 '다시 저장'과 '메인으로'를 나란히 (C-19)
-                              child: failed && onRetry != null
-                                  ? Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        button(saving ? '저장 중…' : '다시 저장', const Color(0xFF8BC34A), 112,
-                                            saving ? null : retry),
-                                        Padding(
-                                          padding: EdgeInsets.only(left: d(12)),
-                                          child: button('메인으로', const Color(0xFFFEBE30), 112, saving ? null : goHome),
-                                        ),
-                                      ],
-                                    )
-                                  : button('메인으로', const Color(0xFFFEBE30), 144, goHome),
+                              padding: EdgeInsets.symmetric(vertical: d(16)),
+                              // 버튼 사이 간격은 버튼마다 양옆에 반씩 (카드 폭 280 안에 3개까지)
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (final b in buttons)
+                                    Padding(padding: EdgeInsets.symmetric(horizontal: d(count == 3 ? 4 : 6)), child: b),
+                                ],
+                              ),
                             ),
                           ],
                         ),

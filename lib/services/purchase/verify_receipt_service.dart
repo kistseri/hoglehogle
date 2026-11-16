@@ -19,8 +19,15 @@ enum PurchaseResult { granted, already, invalid, retry }
 
 typedef PostJsonFn = Future<Map<String, dynamic>?> Function(String url, Object data);
 
+/// 결제 서버 응답 대기 시간. 서버가 애플 검증 + 메인 API 2번(각 최대 20초)을 거치므로
+/// 기본 15초로는 서버가 지급을 끝내기 전에 앱이 포기해 '지급 지연'이 떴음
+const Duration purchaseReceiveTimeout = Duration(seconds: 60);
+
+Future<Map<String, dynamic>?> postPurchaseJson(String url, Object data) =>
+    postJson(url, data, purchaseReceiveTimeout);
+
 /// 결제 서버에 보내고 결과 받기. 요청 실패·형식 오류는 retry
-Future<PurchaseResult> requestPurchaseV2(Map<String, dynamic> body, {PostJsonFn post = postJson}) async {
+Future<PurchaseResult> requestPurchaseV2(Map<String, dynamic> body, {PostJsonFn post = postPurchaseJson}) async {
   final res = await post(purchaseV2Url, body);
   // 디버그 빌드에서만 출력 (영수증 원문은 남기지 않음)
   Logger().d('결제 서버 응답 ${body['productId']}: $res');

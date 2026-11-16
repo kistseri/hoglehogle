@@ -5,8 +5,8 @@ import 'package:hoho_hanja/_core/http.dart';
 import 'package:hoho_hanja/utils/network_check.dart';
 import 'package:hoho_hanja/widgets/dialog/dialog.dart';
 
-// 이메일 검사
-Future<dynamic> emailCheckService(String email) async {
+// 이메일 검사. 가입된 이메일이면 서버(DB)의 닉네임도 같이 돌려줌 (소셜 계정 이름이 아니라 이 값을 써야 함)
+Future<({String code, String nickname})> emailCheckService(String email) async {
   final connectivityController = Get.put(ConnectivityController());
 
   if (connectivityController.isConnected.value) {
@@ -21,11 +21,11 @@ Future<dynamic> emailCheckService(String email) async {
     final result = await postJson(url, requestData);
     if (result == null) {
       failDialog(networkFailTitle, networkFailMessage);
-      return "연결 실패";
+      return (code: "연결 실패", nickname: '');
     }
-    return result['result'];
+    return (code: '${result['result']}', nickname: '${result['nickname'] ?? ''}');
   } else {
     failDialog("연결 실패", "인터넷 연결을 확인해주세요");
-    return "연결 실패";
+    return (code: "연결 실패", nickname: '');
   }
 }

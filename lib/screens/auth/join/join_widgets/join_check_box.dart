@@ -8,6 +8,7 @@ import 'package:hoho_hanja/data/DTO/requestDTO/joinDTO.dart';
 import 'package:hoho_hanja/screens/auth/join/join_screen.dart';
 import 'package:hoho_hanja/screens/auth/join/join_widgets/join_button.dart';
 import 'package:hoho_hanja/services/auth/join/get_auth_code.dart';
+import 'package:hoho_hanja/services/auth/join/phone_check_service.dart';
 import 'package:hoho_hanja/utils/design_scale.dart';
 import 'package:hoho_hanja/widgets/dialog/dialog.dart';
 
@@ -81,6 +82,19 @@ class _JoinCheckBoxState extends State<JoinCheckBox> {
                 return;
               }
               if (status != 'available') return; // 인터넷 연결 없음 (안내창은 nicknameCheckService가 띄움)
+
+              // 휴대폰 번호도 포커스가 빠질 때만 검사하므로 제출 직전에 한 번 더
+              final phoneStatus = await phoneCheckService(joinController.phoneNumberController.text.trim());
+              if (phoneStatus == 'duplication') {
+                joinController.phoneNumberController.text = '';
+                failDialog('알림', '이미 가입된 휴대폰 번호입니다. 다른 번호를 입력해주세요.');
+                return;
+              }
+              if (phoneStatus == '예외발생') {
+                failDialog('알림', '휴대폰 번호를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.');
+                return;
+              }
+              if (phoneStatus != 'available') return; // 인터넷 연결 없음 (안내창은 phoneCheckService가 띄움)
 
               joinReqDTO.setJoinDTO(
                   email: joinController.emailController.text,

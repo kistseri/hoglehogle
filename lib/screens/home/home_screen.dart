@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:hoho_hanja/_core/colors.dart';
+import 'package:hoho_hanja/_core/constants.dart';
 import 'package:hoho_hanja/main.dart';
 import 'package:hoho_hanja/screens/home/home_widgets/home_body.dart';
 import 'package:hoho_hanja/screens/myroom/my_room_screen.dart';
@@ -12,13 +13,16 @@ import 'package:hoho_hanja/services/purchase/product_service.dart';
 import 'package:hoho_hanja/services/rank/rank_service.dart';
 import 'package:hoho_hanja/utils/design_scale.dart';
 import 'package:hoho_hanja/utils/get_main_notice.dart';
+import 'package:hoho_hanja/utils/network_check.dart';
 import 'package:hoho_hanja/widgets/appbar/design_app_bar.dart';
+import 'package:hoho_hanja/widgets/dialog/dialog.dart';
 
 import '../../services/myroom/load_item_service.dart';
 import '../../utils/contents_lock.dart';
 
 class HomeController extends GetxController {
-  final homeValue = "80".obs;
+  // 처음엔 목록의 첫 급수 (서버에서 8급이 빠져도 없는 급수를 고르지 않게)
+  final homeValue = grades.keys.first.obs;
 
   void homeValueUpdate(String value) {
     homeValue.value = value;
@@ -58,7 +62,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ro
     }
   }
 
-  void _onTabChanged(int index) {
+  Future<void> _onTabChanged(int index) async {
+    // 홈 외 탭(랭킹·옷장·설정)은 서버 데이터가 필요하므로, 연결이 없으면 안내창만 띄우고 이동하지 않음
+    if (index != 2 && !await Get.find<ConnectivityController>().checkConnection()) {
+      failDialog("연결 실패", "인터넷 연결을 확인해주세요");
+      return;
+    }
+    if (!mounted) return;
     setState(() {
       _selectedIndex = index;
       if (_selectedIndex == 2) {
@@ -81,16 +91,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ro
     super.didChangeAppLifecycleState(state);
   }
 
-  Future<bool> _onWillPop() async {
-    if (_selectedIndex != 2) {
-      setState(() {
-        _selectedIndex = 2;
-      });
-      return false;
-    }
-    return false;
-  }
-
   @override
   void dispose() {
     routeObserver.unsubscribe(this);
@@ -106,7 +106,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ro
 
   @override
   void didPopNext() {
-    music.playBackgroundMusic('main');
+    // 상점·게임에서 돌아올 때 홈 탭일 때만 홈 음악 (설정·랭킹·옷장 탭은 원래 조용함)
+    if (_selectedIndex == 2) music.playBackgroundMusic('main');
   }
 
   void _onHomeAppBarValueChanged(String value) async {
@@ -170,8 +171,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ro
   Widget build(BuildContext context) {
     return PopScope(
       canPop: _selectedIndex != 2 ? false : true,
+      // OS 뒤로가기도 앱바 뒤로가기와 같은 길로 (홈 음악 다시 재생)
       onPopInvokedWithResult: (didPop, result) {
-        _onWillPop();
+        if (!didPop && _selectedIndex != 2) _onTabChanged(2);
       },
       child: Scaffold(
         backgroundColor: Colors.white,

@@ -9,7 +9,7 @@ import 'package:hoho_hanja/services/auth/withdraw_service.dart';
 import 'package:hoho_hanja/utils/design_scale.dart';
 import 'package:hoho_hanja/widgets/dialog/math_gate_dialog.dart';
 
-/// 회원 탈퇴 확인 → 계산 문제 → 탈퇴
+/// 회원 탈퇴 확인 → 보호자 확인(계산 문제) → 탈퇴
 /// 크기는 시안 단위, 화면 배율대로 (작은 폰·태블릿에서도 같은 비율)
 void showWithdrawDialog(BuildContext context) {
   showDialog(
@@ -88,8 +88,8 @@ void withdrawDialog() {
   );
 }
 
-/// 탈퇴 전 계산 문제 확인 (공용 계산 문제 창 사용)
+/// 탈퇴 전 보호자 확인 계산 문제 (결제 전 보호자 확인과 같은 창)
 void showDeleteProtectDialog(BuildContext context, Future<void> Function() onDeleteConfirmed) {
   if (!context.mounted) return;
-  showMathGateDialog(context, title: '탈퇴 확인', onPassed: onDeleteConfirmed);
+  showMathGateDialog(context, title: '보호자 확인', onPassed: onDeleteConfirmed);
 }

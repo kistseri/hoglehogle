@@ -162,14 +162,14 @@ void main() {
     await tester.tap(find.text('탈퇴'));
     await tester.pumpAndSettle();
     expect(find.textContaining('정말로 탈퇴'), findsNothing);
-    expect(find.text('탈퇴 확인'), findsOneWidget);
+    expect(find.text('보호자 확인'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('확인'));
     await tester.pump();
     expect(find.text('정답이 아닙니다.'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.clear));
     await tester.pumpAndSettle();
-    expect(find.text('탈퇴 확인'), findsNothing);
+    expect(find.text('보호자 확인'), findsNothing);
     expect(find.byType(SettingScreen), findsOneWidget);
   });
 }

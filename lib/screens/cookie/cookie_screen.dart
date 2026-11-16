@@ -74,7 +74,8 @@ class _CookieScreenState extends State<CookieScreen> {
               ),
             ),
             // 게임 (쿠키는 화면 폭 전체에서 떨어짐)
-            Positioned.fill(child: GameWidget(game: game)),
+            // autofocus를 끄지 않으면 GameWidget이 키 입력을 전부 삼켜 볼륨 버튼이 안 먹음 (터치 게임이라 키 입력 불필요)
+            Positioned.fill(child: GameWidget(game: game, autofocus: false)),
             // 꼬리·땅·다람쥐는 쿠키보다 앞에 그림: 쿠키가 땅 뒤로 쑥 들어가며 사라지게 (터치는 뒤의 쿠키로 통과)
             // 다람쥐 꼬리 (원래 163 x 166 그림을 절반 크기로)
             place(-11.5, 50, 81.5, 83,

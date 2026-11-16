@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:hoho_hanja/_core/http.dart';
 import 'package:hoho_hanja/data/models/login_data.dart';
 import 'package:hoho_hanja/services/auth/my_goods_service.dart';
 import 'package:hoho_hanja/services/purchase/verify_receipt_service.dart';
@@ -38,8 +37,10 @@ class PurchaseController extends GetxController {
     Future<List<PurchaseDetails>> Function()? pastPurchases,
     Future<void> Function()? onGranted,
     void Function(String title, String message)? notify,
+    List<Duration>? retryDelays,
   })  : _iapOverride = iap,
-        _post = post ?? postJson,
+        _post = post ?? postPurchaseJson,
+        _retryDelays = retryDelays ?? defaultRetryDelays,
         _isAndroid = isAndroid ?? Platform.isAndroid,
         _appReceipt = appReceipt ?? getAppReceipt,
         _refreshReceipt = refreshReceipt,
@@ -57,6 +58,11 @@ class PurchaseController extends GetxController {
   final Future<List<PurchaseDetails>> Function()? _pastPurchases;
   final Future<void> Function() _onGranted;
   final void Function(String, String) _notify;
+  final List<Duration> _retryDelays;
+
+  /// 서버 답이 retry면 이만큼 쉬고 다시 보냄 (잠깐 느리거나 끊긴 경우 '지급 지연' 없이 바로 지급되게).
+  /// 같은 결제는 서버가 한 번만 지급하므로 여러 번 보내도 이중 지급 없음
+  static const List<Duration> defaultRetryDelays = [Duration(seconds: 3), Duration(seconds: 6)];
 
   // 테스트에서는 플러그인을 만들지 않도록 처음 쓸 때 가져옴
   InAppPurchase get _iap => _iapOverride ?? InAppPurchase.instance;
@@ -166,7 +172,12 @@ class PurchaseController extends GetxController {
     final key = p.purchaseID ?? p.verificationData.serverVerificationData;
     if (!_inFlight.add(key)) return PurchaseResult.retry;
     try {
-      final result = await _send(p);
+      var result = await _send(p);
+      for (final wait in _retryDelays) {
+        if (result != PurchaseResult.retry) break;
+        await Future.delayed(wait);
+        result = await _send(p);
+      }
       Logger().d('결제 처리 결과 ${p.productID}: $result');
       if (result != PurchaseResult.retry) await _finish(p);
       if (result == PurchaseResult.granted || result == PurchaseResult.already) await _onGranted();

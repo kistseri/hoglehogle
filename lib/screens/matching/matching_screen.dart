@@ -88,6 +88,8 @@ class _MatchingScreenState extends State<MatchingScreen> {
     if (url.isEmpty) return;
     try {
       _loadedVoice = null;
+      // 앞 카드 소리를 튼 뒤엔 재생 상태가 남아 있어서, 멈추지 않으면 불러오자마자 다음 카드 소리가 나옴
+      await _voicePlayer.pause();
       await _voicePlayer.setUrl(url);
       if (index == currentIndex) _loadedVoice = index;
     } catch (e) {

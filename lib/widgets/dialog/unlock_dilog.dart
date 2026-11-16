@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hoho_hanja/_core/colors.dart';
+import 'package:hoho_hanja/_core/constants.dart';
 import 'package:hoho_hanja/data/models/goods_data.dart';
 import 'package:hoho_hanja/utils/contents_lock.dart';
 import 'package:hoho_hanja/utils/design_scale.dart';
@@ -198,18 +199,11 @@ Widget _buildColumnItems(double Function(num) d, List<Map<String, String>> items
   );
 }
 
-final List<Map<String, String>> column1Items = [
-  {'level': '8급', 'count': '30개'},
-  {'level': '7급', 'count': '30개'},
-  {'level': '준6급', 'count': '40개'},
-];
-
-// Column 2에 들어갈 데이터
-final List<Map<String, String>> column2Items = [
-  {'level': '6급', 'count': '45개'},
-  {'level': '준5급', 'count': '50개'},
-  {'level': '5급', 'count': '55개'},
-];
+// 급수별 다이아 (서버에서 받은 grades·dias, 앞쪽 절반은 왼쪽 열, 나머지는 오른쪽 열)
+List<Map<String, String>> get _diaItems =>
+    grades.entries.map((e) => {'level': e.value, 'count': '${dias[e.key] ?? '-'}개'}).toList();
+List<Map<String, String>> get column1Items => _diaItems.sublist(0, (_diaItems.length + 1) ~/ 2);
+List<Map<String, String>> get column2Items => _diaItems.sublist((_diaItems.length + 1) ~/ 2);
 
 // 레벨 Badge
 Widget _buildLevelBadge(double Function(num) d, String level) {

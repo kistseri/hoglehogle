@@ -36,12 +36,13 @@ Future<void> appleLogin() async {
       return;
     }
 
-    String result = await emailCheckService(email);
+    final check = await emailCheckService(email);
+    final String result = check.code;
     // 연결 실패 등 확인 자체가 안 됐으면 가입 화면으로 보내지 않음 (안내창은 emailCheckService가 띄움)
     if (result != "0000" && result != "9999") return;
     if (result == "0000") {
       Logger().d(credential.userIdentifier);
-      LoginData loginData = LoginData(id: email, nickName: nickName);
+      LoginData loginData = LoginData(id: email, nickName: check.nickname);
       final LoginDataController loginDataController =
           Get.put(LoginDataController(), permanent: true);
       loginDataController.setLoginData(loginData);
@@ -55,7 +56,7 @@ Future<void> appleLogin() async {
       joinController.emailController.text = email;
       joinController.nickNameController.text = nickName;
 
-      Get.offAll(() => JoinScreen(method: "4"));
+      Get.to(() => JoinScreen(method: "4")); // 뒤로가기로 로그인 화면에 돌아오게 (offAll이면 앱이 꺼짐)
     }
   } on SignInWithAppleAuthorizationException catch (e) {
     // 사용자가 직접 취소한 경우는 조용히 종료

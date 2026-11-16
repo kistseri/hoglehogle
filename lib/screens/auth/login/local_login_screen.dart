@@ -245,7 +245,8 @@ class _LocalLoginScreenState extends State<LocalLoginScreen> {
                   padding: EdgeInsets.only(top: sc.d(60)),
                   child: GestureDetector(
                     onTap: Get.back,
-                    child: Text('다른 방법으로 로그인 하기', style: TextStyle(fontSize: sc.d(14))),
+                    child: Text('다른 방법으로 로그인 하기',
+                        style: TextStyle(fontSize: sc.d(14), decoration: TextDecoration.underline)),
                   ),
                 ),
               ],

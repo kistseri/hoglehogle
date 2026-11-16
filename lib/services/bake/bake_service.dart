@@ -9,6 +9,7 @@ import 'package:hoho_hanja/screens/bake/bake_screen.dart';
 import 'package:hoho_hanja/utils/network_check.dart';
 import 'package:hoho_hanja/widgets/dialog/dialog.dart';
 import 'package:logger/logger.dart';
+import 'package:hoho_hanja/widgets/restartable.dart';
 
 // 연타로 화면이 여러 번 열리지 않도록 요청 중에는 무시
 bool _isLoading = false;
@@ -53,7 +54,7 @@ Future<void> bakeService(String phase, code) async {
         final BakeDataController bakeDataController = Get.put(BakeDataController());
         bakeDataController.setBakeDataList(bakeDataList);
 
-        Get.to(() => BakeScreen(code));
+        Get.to(() => Restartable(builder: (_) => BakeScreen(code)));
       }
       // 응답 데이터가 오류일 때("9999": 오류)
       else {

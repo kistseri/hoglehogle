@@ -28,12 +28,14 @@ class CookieGame extends FlameGame {
   static const int maxLives = 5; // 대상이 1~3학년이라 넉넉하게
 
   // 떨어지는 속도(기준 화면에서 초당 픽셀)·묶음이 나오는 간격(초): 맞힐수록 빨라지고 촘촘해짐
-  static const double startSpeed = 35;
-  static const double speedPerSolve = 1.5;
-  static const double maxSpeed = 80;
-  static const double startInterval = 1.8;
-  static const double intervalPerSolve = 0.02;
-  static const double minInterval = 1.3;
+  // 떨어지는 속도도 출현 간격에 맞춰 예전(35 / 1.5 / 80)보다 1.25배 빠르게
+  static const double startSpeed = 43.75;
+  static const double speedPerSolve = 1.875;
+  static const double maxSpeed = 100;
+  // 출현 간격은 예전(1.8 / 0.02 / 1.3)보다 1.25배 빠르게
+  static const double startInterval = 1.44;
+  static const double intervalPerSolve = 0.016;
+  static const double minInterval = 1.04;
   // 한 번에 떨어지는 쿠키 수 (이 범위에서 랜덤)
   static const int minPerWave = 1;
   static const int maxPerWave = 2;
@@ -98,7 +100,9 @@ class CookieGame extends FlameGame {
   @override
   Future<void> onLoad() async {
     super.onLoad();
+    // 다시하기로 새 게임을 시작할 때 이전 게임의 다람쥐 표정이 남지 않게
     cookieController.setWorry(false);
+    cookieController.setHappy(false);
     _resetAnswerTiming();
     // 첫 쿠키는 바로 떨어지게
     _spawnTimer = startInterval;

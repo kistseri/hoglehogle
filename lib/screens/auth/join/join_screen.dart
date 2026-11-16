@@ -5,6 +5,7 @@ import 'package:hoho_hanja/_core/constants.dart';
 import 'package:hoho_hanja/screens/auth/auth_widgets/auth_layout.dart';
 import 'package:hoho_hanja/screens/auth/join/join_widgets/join_check_box.dart';
 import 'package:hoho_hanja/screens/auth/join/join_widgets/join_textfield.dart';
+import 'package:hoho_hanja/services/auth/join/phone_check_service.dart';
 import 'package:hoho_hanja/services/auth/update/nickname_check_service.dart';
 import 'package:hoho_hanja/utils/design_scale.dart';
 import 'package:hoho_hanja/widgets/dialog/dialog.dart';
@@ -29,10 +30,21 @@ class JoinScreen extends StatefulWidget {
 class _JoinScreenState extends State<JoinScreen> {
   final JoinTextController joinController = Get.put(JoinTextController());
   final FocusNode _focusNode = FocusNode();
+  final FocusNode _phoneFocusNode = FocusNode();
 
   @override
   void initState() {
     super.initState();
+    // 휴대폰 번호 칸에서 포커스가 빠지면 중복 검사 (닉네임과 같은 방식)
+    _phoneFocusNode.addListener(() async {
+      if (_phoneFocusNode.hasFocus) return;
+      final phone = joinController.phoneNumberController.text.trim();
+      if (phone.isEmpty) return;
+      if (await phoneCheckService(phone) == 'duplication') {
+        joinController.phoneNumberController.text = '';
+        failDialog('알림', '이미 가입된 휴대폰 번호입니다.');
+      }
+    });
     _focusNode.addListener(() async {
       if (!_focusNode.hasFocus) {
         final nickName = joinController.nickNameController.text;
@@ -117,6 +129,7 @@ class _JoinScreenState extends State<JoinScreen> {
                       hintText: '휴대폰 번호',
                       icon: 'assets/images/icon/login_phone.png',
                       type: TextFieldType.phone,
+                      focusNode: _phoneFocusNode,
                     ),
                   ),
                   JoinCheckBox(
@@ -134,6 +147,9 @@ class _JoinScreenState extends State<JoinScreen> {
   @override
   void dispose() {
     _focusNode.dispose();
+    _phoneFocusNode.dispose();
+    // 뒤로 나갔다가 다른 방식으로 다시 가입할 때 이전 입력(소셜 이메일 등)이 남지 않게
+    Get.delete<JoinTextController>();
     super.dispose();
   }
 }

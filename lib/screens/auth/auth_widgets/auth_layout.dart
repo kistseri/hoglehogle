@@ -28,11 +28,13 @@ class AuthContent extends StatelessWidget {
 }
 
 /// 흰 화면 앱바 (높이·뒤로가기 아이콘도 같은 배율)
+/// 뒤로가기 아이콘은 자동 표시에 맡기지 않고 항상 그림 (회원가입·찾기 화면에서 안 보이던 문제)
 PreferredSizeWidget authAppBar(DesignScale sc) {
   return AppBar(
     toolbarHeight: sc.d(kToolbarHeight),
     leadingWidth: sc.d(kToolbarHeight),
-    iconTheme: IconThemeData(size: sc.d(24)),
+    iconTheme: IconThemeData(size: sc.d(24), color: mFontMain),
+    leading: const BackButton(color: mFontMain),
   );
 }
 

@@ -4,6 +4,7 @@ import 'package:app_version_update/app_version_update.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:hoho_hanja/services/grade_service.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
@@ -48,6 +49,8 @@ Future<void> main() async {
   // 앱 전체 결제 처리 (로그인하면 결제 리스너 시작, C-04)
   Get.put(PurchaseController(), permanent: true);
   await settingScreen();
+  // 급수 목록 (실패하면 constants 기본값)
+  await gradeService();
 
   //화면 세로방향 고정
   await SystemChrome.setPreferredOrientations([
